@@ -10,6 +10,8 @@ const DEFAULT_BUCKET = "image-library"
 const MAX_SOURCE_UPLOAD_BYTES = 8 * 1024 * 1024
 const MAX_OPTIMIZED_UPLOAD_BYTES = 300 * 1024
 const MAX_IMAGE_WIDTH = 1400
+const THUMBNAIL_WIDTH = 300
+const THUMBNAIL_QUALITY = 68
 
 const getBucketName = () => process.env.SUPABASE_IMAGE_LIBRARY_BUCKET || DEFAULT_BUCKET
 
@@ -223,9 +225,15 @@ export const addImageToLibrary = async (
 
   const parsed = parseDataUrl(params.dataUrl)
   const { buffer, contentType, extension } = await optimizeImage(parsed.buffer, parsed.contentType, parsed.extension)
+  const thumbnailBuffer = await sharp(parsed.buffer)
+    .rotate()
+    .resize({ width: THUMBNAIL_WIDTH, withoutEnlargement: true })
+    .webp({ quality: THUMBNAIL_QUALITY })
+    .toBuffer()
   const categorySlug = slugify(params.category || "general") || "general"
   const id = randomUUID()
   const filePath = `${categorySlug}/${id}.${extension}`
+  const thumbnailPath = `${categorySlug}/${id}_thumb.webp`
 
   const { error: uploadError } = await supabaseAdmin.storage.from(bucket).upload(filePath, buffer, {
     contentType,
@@ -237,10 +245,27 @@ export const addImageToLibrary = async (
     throw uploadError
   }
 
+  try {
+    const { error: thumbnailUploadError } = await supabaseAdmin.storage.from(bucket).upload(thumbnailPath, thumbnailBuffer, {
+      contentType: "image/webp",
+      upsert: false,
+      cacheControl: "public, max-age=31536000, immutable",
+    })
+
+    if (thumbnailUploadError) {
+      throw thumbnailUploadError
+    }
+  } catch (error) {
+    const { error: cleanupError } = await supabaseAdmin.storage.from(bucket).remove([filePath, thumbnailPath])
+    if (cleanupError) {
+      console.warn("No se pudieron limpiar los archivos de imagen tras fallar la miniatura:", cleanupError)
+    }
+    throw error
+  }
+
   const publicUrl = buildPublicUrl(bucket, filePath)
   const createdAt = new Date().toISOString()
 
-  const library = await getImageLibrary()
   const newItem: ImageLibraryItem = {
     id,
     label: params.label.trim() || "Imagen",
@@ -250,8 +275,17 @@ export const addImageToLibrary = async (
     storagePath: filePath,
   }
 
-  library.push(newItem)
-  await saveImageLibrary(library)
+  try {
+    const library = await getImageLibrary()
+    library.push(newItem)
+    await saveImageLibrary(library)
+  } catch (error) {
+    const { error: cleanupError } = await supabaseAdmin.storage.from(bucket).remove([filePath, thumbnailPath])
+    if (cleanupError) {
+      console.warn("No se pudieron limpiar los archivos de imagen tras fallar el guardado:", cleanupError)
+    }
+    throw error
+  }
 
   return newItem
 }
@@ -269,7 +303,11 @@ export const removeImageFromLibrary = async (id: string): Promise<ImageLibraryIt
   }
 
   if (target.storagePath) {
-    const { error: deleteError } = await supabaseAdmin.storage.from(bucket).remove([target.storagePath])
+    const fileName = target.storagePath.split("/").pop() ?? target.storagePath
+    const extensionIndex = fileName.lastIndexOf(".")
+    const baseName = extensionIndex > 0 ? fileName.slice(0, extensionIndex) : fileName
+    const thumbnailPath = target.storagePath.replace(/[^/]+$/, `${baseName}_thumb.webp`)
+    const { error: deleteError } = await supabaseAdmin.storage.from(bucket).remove([target.storagePath, thumbnailPath])
     if (deleteError) {
       console.warn("No se pudo eliminar el archivo de almacenamiento:", deleteError)
     }
@@ -279,3 +317,4 @@ export const removeImageFromLibrary = async (id: string): Promise<ImageLibraryIt
   await saveImageLibrary(filtered)
   return filtered
 }
+
