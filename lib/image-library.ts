@@ -256,7 +256,10 @@ export const addImageToLibrary = async (
       throw thumbnailUploadError
     }
   } catch (error) {
-    await supabaseAdmin.storage.from(bucket).remove([filePath])
+    const { error: cleanupError } = await supabaseAdmin.storage.from(bucket).remove([filePath, thumbnailPath])
+    if (cleanupError) {
+      console.warn("No se pudieron limpiar los archivos de imagen tras fallar la miniatura:", cleanupError)
+    }
     throw error
   }
 
@@ -314,3 +317,4 @@ export const removeImageFromLibrary = async (id: string): Promise<ImageLibraryIt
   await saveImageLibrary(filtered)
   return filtered
 }
+
