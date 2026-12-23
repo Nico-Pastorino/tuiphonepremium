@@ -321,7 +321,7 @@ function AdminDashboard() {
   }, [tradeInConfig.updatedAt])
 
   useEffect(() => {
-    if (!dollarRate) {
+    if (!dollarRate || dollarConfig.autoUpdate === false) {
       return
     }
 
@@ -344,7 +344,7 @@ function AdminDashboard() {
       blueRate: apiBlue,
       officialRate: apiOfficial ?? dollarConfig.officialRate,
     })
-  }, [dollarRate, dollarConfig.blueRate, dollarConfig.officialRate, updateDollarConfig])
+  }, [dollarRate, dollarConfig.autoUpdate, dollarConfig.blueRate, dollarConfig.officialRate, updateDollarConfig])
 
   const handleUpdateDollarRate = async () => {
     await refreshDollarRate()
