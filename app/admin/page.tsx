@@ -307,7 +307,7 @@ function AdminDashboard() {
     }
   }, [productsPage, trimmedSearch, conditionFilter, productsReloadToken])
 
-  const baseDollarRate = dollarRate?.official ?? dollarConfig.officialRate
+  const baseDollarRate = dollarRate?.blue ?? dollarConfig.blueRate
   const finalDollarValue = (baseDollarRate + dollarConfig.markup).toFixed(2)
   const formattedTradeInUpdatedAt = useMemo(() => {
     if (!tradeInConfig.updatedAt) {
@@ -1535,9 +1535,9 @@ function AdminDashboard() {
                 <CardContent className="space-y-6">
                   <div className="flex flex-col gap-4 rounded-xl border border-green-100 bg-green-50 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="text-sm font-medium text-green-900">Dolar oficial (API)</p>
+                      <p className="text-sm font-medium text-green-900">Dolar blue (API)</p>
                       <p className="text-2xl font-bold text-green-700">
-                        ${dollarRate ? dollarRate.official.toLocaleString("es-AR") : "---"}
+                        ${dollarRate ? dollarRate.blue.toLocaleString("es-AR") : "---"}
                       </p>
                       <p className="text-xs text-green-700 mt-1">
                         Ultima actualizacion:{" "}
@@ -1595,7 +1595,7 @@ function AdminDashboard() {
                     <h4 className="font-semibold text-blue-900 mb-2">Informacion</h4>
                     <p className="text-sm text-blue-800">
                       El dolar final es el precio que se usara para convertir los precios en USD a pesos argentinos. Se
-                      calcula como: Dolar oficial de la API + Markup en Pesos. El dolar oficial se actualiza solo.
+                      calcula como: Dolar blue de la API + Markup en Pesos. El dolar blue se actualiza solo cada 15 minutos.
                     </p>
                   </div>
                 </CardContent>

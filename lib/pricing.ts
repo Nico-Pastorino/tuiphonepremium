@@ -61,9 +61,8 @@ export function toCatalogProductPricing(pricing: ProductPricingResponse): Catalo
   }
 }
 
-// Dolar final = dolar oficial + agregado en pesos que carga el cliente.
-export function getEffectiveDollarRateFromConfig(config: Pick<DollarConfig, "officialRate" | "markup">): number {
-  return Number((config.officialRate + config.markup).toFixed(2))
+export function getEffectiveDollarRateFromConfig(config: Pick<DollarConfig, "blueRate" | "markup">): number {
+  return Number((config.blueRate + config.markup).toFixed(2))
 }
 
 const PLAN_GROUP_LABELS: Record<InstallmentPlan["category"], string> = {
@@ -268,7 +267,7 @@ const latestIsoDate = (values: Array<string | null | undefined>): string => {
 
 export function buildProductPricingResponse(params: {
   product: Pick<Product, "price" | "priceUSD" | "createdAt" | "updatedAt">
-  dollarConfig: Pick<DollarConfig, "officialRate" | "markup" | "lastUpdated">
+  dollarConfig: Pick<DollarConfig, "blueRate" | "markup" | "lastUpdated">
   installmentPlans: InstallmentPlan[]
   installmentPromotions: InstallmentPromotion[]
   installmentConfigUpdatedAt?: string | null
