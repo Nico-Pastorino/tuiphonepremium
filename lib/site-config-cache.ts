@@ -1,6 +1,7 @@
 import { revalidateTag, unstable_cache } from "next/cache"
 
 import { SiteConfigService, SITE_CONFIG_TABLE_NOT_FOUND } from "@/lib/supabase-admin"
+import { fetchLiveDollarRate } from "@/lib/dollar-rate"
 import { DEFAULT_HOME_CONFIG, mergeHomeConfig } from "@/lib/home-config"
 import { DEFAULT_TRADE_IN_CONFIG, mergeTradeInConfig } from "@/lib/trade-in-config"
 import {
@@ -92,6 +93,28 @@ const loadInstallmentConfig = async (): Promise<InstallmentConfig> => {
   }
 }
 
+// Con la actualizacion automatica activada, la cotizacion sale de la API en vivo
+// (el resultado queda en cache 5 minutos). Si la API falla, se usa lo guardado.
+const withLiveDollarRate = async (config: DollarConfig): Promise<DollarConfig> => {
+  if (config.autoUpdate === false) {
+    return config
+  }
+  try {
+    const live = await fetchLiveDollarRate()
+    if (!live) {
+      return config
+    }
+    return mergeDollarConfig(config, {
+      officialRate: live.official,
+      blueRate: live.blue,
+      lastUpdated: new Date().toISOString(),
+    })
+  } catch (error) {
+    console.error("No se pudo obtener la cotizacion en vivo:", error)
+    return config
+  }
+}
+
 const loadDollarConfig = async (): Promise<DollarConfig> => {
   try {
     const { data, error } = await SiteConfigService.getConfigByKey(DOLLAR_CONFIG_KEY)
@@ -104,7 +127,8 @@ const loadDollarConfig = async (): Promise<DollarConfig> => {
     }
 
     const value = data?.value as Json | null
-    return value ? mergeDollarConfig(DEFAULT_DOLLAR_CONFIG, value as Partial<DollarConfig>) : DEFAULT_DOLLAR_CONFIG
+    const stored = value ? mergeDollarConfig(DEFAULT_DOLLAR_CONFIG, value as Partial<DollarConfig>) : DEFAULT_DOLLAR_CONFIG
+    return withLiveDollarRate(stored)
   } catch (error) {
     console.error("Fallo al leer la configuracion del dolar:", error)
     return DEFAULT_DOLLAR_CONFIG

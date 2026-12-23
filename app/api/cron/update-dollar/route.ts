@@ -80,7 +80,7 @@ async function updateDollarFromLiveRate() {
       blueRate: mergedConfig.blueRate,
       officialRate: mergedConfig.officialRate,
       markup: mergedConfig.markup,
-      effectiveRate: Number((mergedConfig.blueRate + mergedConfig.markup).toFixed(2)),
+      effectiveRate: Number((mergedConfig.officialRate + mergedConfig.markup).toFixed(2)),
       lastUpdated: mergedConfig.lastUpdated,
     },
   })

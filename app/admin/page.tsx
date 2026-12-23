@@ -307,7 +307,7 @@ function AdminDashboard() {
     }
   }, [productsPage, trimmedSearch, conditionFilter, productsReloadToken])
 
-  const baseDollarRate = dollarRate?.blue ?? dollarConfig.blueRate
+  const baseDollarRate = dollarRate?.official ?? dollarConfig.officialRate
   const finalDollarValue = (baseDollarRate + dollarConfig.markup).toFixed(2)
   const formattedTradeInUpdatedAt = useMemo(() => {
     if (!tradeInConfig.updatedAt) {
@@ -328,7 +328,7 @@ function AdminDashboard() {
     const apiBlue = Number.isFinite(dollarRate.blue) ? dollarRate.blue : null
     const apiOfficial = Number.isFinite(dollarRate.official) ? dollarRate.official : null
 
-    if (apiBlue === null) {
+    if (apiBlue === null || apiOfficial === null) {
       return
     }
 
@@ -342,7 +342,7 @@ function AdminDashboard() {
 
     updateDollarConfig({
       blueRate: apiBlue,
-      officialRate: apiOfficial ?? dollarConfig.officialRate,
+      officialRate: apiOfficial,
     })
   }, [dollarRate, dollarConfig.autoUpdate, dollarConfig.blueRate, dollarConfig.officialRate, updateDollarConfig])
 
@@ -1535,9 +1535,9 @@ function AdminDashboard() {
                 <CardContent className="space-y-6">
                   <div className="flex flex-col gap-4 rounded-xl border border-green-100 bg-green-50 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="text-sm font-medium text-green-900">Cotizacion actual (API)</p>
+                      <p className="text-sm font-medium text-green-900">Dolar oficial (API)</p>
                       <p className="text-2xl font-bold text-green-700">
-                        ${dollarRate ? dollarRate.blue.toLocaleString("es-AR") : "---"}
+                        ${dollarRate ? dollarRate.official.toLocaleString("es-AR") : "---"}
                       </p>
                       <p className="text-xs text-green-700 mt-1">
                         Ultima actualizacion:{" "}
@@ -1595,7 +1595,7 @@ function AdminDashboard() {
                     <h4 className="font-semibold text-blue-900 mb-2">Informacion</h4>
                     <p className="text-sm text-blue-800">
                       El dolar final es el precio que se usara para convertir los precios en USD a pesos argentinos. Se
-                      calcula como: Cotizacion de la API + Markup en Pesos
+                      calcula como: Dolar oficial de la API + Markup en Pesos. El dolar oficial se actualiza solo.
                     </p>
                   </div>
                 </CardContent>
