@@ -8,7 +8,8 @@ export interface LiveDollarRate {
 interface DollarAPIResponse {
   venta: number
   compra: number
-  fecha: string
+  fechaActualizacion?: string
+  fecha?: string
 }
 
 interface BluelyticsResponse {
@@ -39,11 +40,11 @@ async function fetchFromDolarAPI(): Promise<LiveDollarRate> {
   const [blueResponse, officialResponse] = await Promise.all([
     fetch("https://dolarapi.com/v1/dolares/blue", {
       headers: { Accept: "application/json" },
-      next: { revalidate: 300 },
+      cache: "no-store",
     }),
     fetch("https://dolarapi.com/v1/dolares/oficial", {
       headers: { Accept: "application/json" },
-      next: { revalidate: 300 },
+      cache: "no-store",
     }),
   ])
 
@@ -57,7 +58,7 @@ async function fetchFromDolarAPI(): Promise<LiveDollarRate> {
   return {
     blue: blueData.venta,
     official: officialData.venta,
-    lastUpdate: blueData.fecha,
+    lastUpdate: blueData.fechaActualizacion ?? blueData.fecha ?? new Date().toISOString(),
     source: "DolarAPI",
   }
 }
@@ -65,7 +66,7 @@ async function fetchFromDolarAPI(): Promise<LiveDollarRate> {
 async function fetchFromBluelytics(): Promise<LiveDollarRate> {
   const response = await fetch("https://api.bluelytics.com.ar/v2/latest", {
     headers: { Accept: "application/json" },
-    next: { revalidate: 300 },
+    cache: "no-store",
   })
 
   if (!response.ok) {
@@ -85,7 +86,7 @@ async function fetchFromBluelytics(): Promise<LiveDollarRate> {
 async function fetchFromDolarSi(): Promise<LiveDollarRate> {
   const response = await fetch("https://dolarsi.com/api/api.php?type=valoresprincipales", {
     headers: { Accept: "application/json" },
-    next: { revalidate: 300 },
+    cache: "no-store",
   })
 
   if (!response.ok) {

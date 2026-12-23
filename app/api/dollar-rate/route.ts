@@ -2,7 +2,11 @@ import { NextResponse } from "next/server"
 
 import { fetchLiveDollarRate } from "@/lib/dollar-rate"
 
-export const revalidate = 60
+// La cotizacion tiene que consultarse en cada pedido. Antes la ruta quedaba
+// pre-generada en el build y devolvia siempre el valor de ese momento.
+// El CDN igual la guarda 60 segundos por el header Cache-Control.
+export const dynamic = "force-dynamic"
+export const revalidate = 0
 const PUBLIC_CACHE_CONTROL = "public, max-age=60, stale-while-revalidate=300"
 
 export async function GET() {
